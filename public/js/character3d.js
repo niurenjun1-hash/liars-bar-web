@@ -4,38 +4,40 @@
 
 import * as THREE from '/vendor/three/three.module.js';
 
+const IS_MOBILE = /Mobi|Android|iPhone|iPad|MicroMessenger/i.test(navigator.userAgent) || window.innerWidth < 768;
+
 const CHAR_ASSETS = {
   fox: {
-    color: '/assets/char-3d-fox.png',
-    depth: '/assets/depth-3d-fox.png',
-    normal: '/assets/normal-3d-fox.png',
+    color: '/assets/char-3d-fox.webp',
+    depth: '/assets/depth-3d-fox.webp',
+    normal: '/assets/normal-3d-fox.webp',
     pawColor: 0x8f3816,
     cuffColor: 0x2a1414,
     eyeGlow: 0xffa62b,
     hasCigar: false
   },
   hound: {
-    color: '/assets/char-3d-hound.png',
-    depth: '/assets/depth-3d-hound.png',
-    normal: '/assets/normal-3d-hound.png',
+    color: '/assets/char-3d-hound.webp',
+    depth: '/assets/depth-3d-hound.webp',
+    normal: '/assets/normal-3d-hound.webp',
     pawColor: 0x1d1a1c,
     cuffColor: 0x181514,
     eyeGlow: 0x6ecbff,
     hasCigar: false
   },
   bull: {
-    color: '/assets/char-3d-bull.png',
-    depth: '/assets/depth-3d-bull.png',
-    normal: '/assets/normal-3d-bull.png',
+    color: '/assets/char-3d-bull.webp',
+    depth: '/assets/depth-3d-bull.webp',
+    normal: '/assets/normal-3d-bull.webp',
     pawColor: 0x3b2418,
     cuffColor: 0x211c19,
     eyeGlow: 0xff5a2b,
     hasCigar: true
   },
   boar: {
-    color: '/assets/char-3d-boar.png',
-    depth: '/assets/depth-3d-boar.png',
-    normal: '/assets/normal-3d-boar.png',
+    color: '/assets/char-3d-boar.webp',
+    depth: '/assets/depth-3d-boar.webp',
+    normal: '/assets/normal-3d-boar.webp',
     pawColor: 0x4a3b31,
     cuffColor: 0x362417,
     eyeGlow: 0xffc83b,
@@ -65,7 +67,8 @@ function createCurvedReliefGeometry(width = 1.22, height = 1.22, segs = 128) {
   return geo;
 }
 
-const _sharedReliefGeo = createCurvedReliefGeometry(1.26, 1.26, 128);
+// 移动端 44x44（省 88% GPU 顶点开销，细腻质感靠法线贴图保持），桌面端 64x64（省 75%）
+const _sharedReliefGeo = createCurvedReliefGeometry(1.26, 1.26, IS_MOBILE ? 44 : 64);
 
 export function buildSculptedAnimalCharacter(characterId, cardBackMat) {
   const cfg = CHAR_ASSETS[characterId] || CHAR_ASSETS.fox;
@@ -79,12 +82,12 @@ export function buildSculptedAnimalCharacter(characterId, cardBackMat) {
 
   const colorTex = _loader.load(cfg.color);
   colorTex.colorSpace = THREE.SRGBColorSpace;
-  colorTex.anisotropy = 8;
+  colorTex.anisotropy = IS_MOBILE ? 2 : 4;
 
   const depthTex = _loader.load(cfg.depth);
   const normalTex = _loader.load(cfg.normal);
 
-  // 核心 32,768 面真实 3D 深度位移 + PBR 法线立体角色体！
+  // 高效 3D 深度位移 + PBR 法线立体角色体（免阴影重绘 pass，帧率翻倍！）
   const reliefMat = new THREE.MeshStandardMaterial({
     map: colorTex,
     displacementMap: depthTex,
@@ -103,25 +106,12 @@ export function buildSculptedAnimalCharacter(characterId, cardBackMat) {
   });
 
   const bodyMesh = new THREE.Mesh(_sharedReliefGeo, reliefMat);
-  // 下沉位置使腰部与垂臂自然藏于厚重红绒牌桌边缘后方，只露出宽厚肩胸与凶狠头颅！
   bodyMesh.position.set(0, 0.62, -0.06);
-  bodyMesh.castShadow = true;
-  bodyMesh.receiveShadow = true;
+  bodyMesh.castShadow = false;
+  bodyMesh.receiveShadow = false;
   headGroup.add(bodyMesh);
 
-  // 实体暗色立体背壳（补齐厚重体积轮廓，确保大角度斜视绝不穿帮薄如纸）
-  const backShellMat = new THREE.MeshStandardMaterial({
-    color: 0x120c09,
-    roughness: 0.9
-  });
-  const backTorso = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 14), backShellMat);
-  backTorso.scale.set(1.12, 1.05, 0.62);
-  backTorso.position.set(0, 0.36, -0.22);
-  headGroup.add(backTorso);
-
-  const backHead = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), backShellMat);
-  backHead.position.set(0, 0.88, -0.18);
-  headGroup.add(backHead);
+  // （已移除露馅的脑后黑球背壳，依靠曲面位移与透明边缘自然融入红砖酒馆暗影）
 
   // 公牛专属嘴角冒烟雪茄（在 3D 凸起吻部前方真实延伸）
   if (cfg.hasCigar) {

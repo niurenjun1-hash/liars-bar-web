@@ -35,8 +35,15 @@ const io = new Server(server, {
   pingTimeout: 25000
 });
 
-app.use(express.static(path.join(__dirname, 'public')));
-app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules/three/build')));
+app.use(
+  '/assets',
+  express.static(path.join(__dirname, 'public/assets'), { maxAge: '7d', immutable: true })
+);
+app.use(
+  '/vendor/three',
+  express.static(path.join(__dirname, 'node_modules/three/build'), { maxAge: '7d', immutable: true })
+);
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
 
 app.get('/health', (_req, res) => {
   res.json({ ok: true, rooms: rooms.size, uptime: process.uptime() });

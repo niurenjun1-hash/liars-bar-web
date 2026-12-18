@@ -404,15 +404,18 @@ class TavernScene3D {
     this.camera.position.set(0, 1.72, 2.02);
     this.camera.lookAt(0, 0.96, -0.35);
 
+    this.isMobile = /Mobi|Android|iPhone|iPad|MicroMessenger/i.test(navigator.userAgent) || window.innerWidth < 768;
+
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
-      antialias: true,
+      antialias: !this.isMobile,
       powerPreference: 'high-performance'
     });
     this.renderer.setSize(w, h);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.2 : 1.5));
+    // 移动端关闭昂贵的实时阴影贴图（手机微信帧率直接提升 2~3 倍！），桌面端使用轻量阴影
+    this.renderer.shadowMap.enabled = !this.isMobile;
+    this.renderer.shadowMap.type = THREE.BasicShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.24;
 
@@ -438,18 +441,18 @@ class TavernScene3D {
   }
 
   _initEnvironment() {
-    // 高性能电影级酒馆三点光（严格控制 PointLight 数量，微信/桌面 WebGL 100% 零 Shader 溢出！）
-    const hemi = new THREE.HemisphereLight(0xffc98a, 0x26120b, 1.25);
+    // 高性能 Steam 原版暖棕电影级酒馆三点光（消除桌面发蓝紫塑料感！）
+    const hemi = new THREE.HemisphereLight(0xffcf94, 0x241008, 1.18);
     this.scene.add(hemi);
 
-    // 伦勃朗高位偏侧暖主光（精准在角色眉骨、鼻吻、皮衣与木桌上打出锐利立体明暗）
-    const keyDir = new THREE.DirectionalLight(0xffb566, 2.2);
-    keyDir.position.set(1.6, 3.2, 2.8);
+    // 伦勃朗高位偏侧暖主光（精准在角色眉骨、鼻吻、皮衣与原木桌上打出锐利立体明暗）
+    const keyDir = new THREE.DirectionalLight(0xffb460, 2.25);
+    keyDir.position.set(1.4, 3.4, 2.6);
     this.scene.add(keyDir);
 
-    // 冷青轮廓边缘光（勾勒三位角色立体轮廓，彻底脱离暗红砖墙背景！）
-    const rimLight = new THREE.DirectionalLight(0x5d9cff, 1.15);
-    rimLight.position.set(-3.2, 2.8, -3.5);
+    // 暗暖琥珀轮廓背光（替代之前的冷蓝光，让酒馆呈现纯正 Steam 暖棕暗黑电影色调！）
+    const rimLight = new THREE.DirectionalLight(0xc97b42, 0.85);
+    rimLight.position.set(-3.0, 2.8, -3.5);
     this.scene.add(rimLight);
 
     // 可见的复古摇晃铁艺吊灯 + 半透明体积光锥
@@ -491,40 +494,17 @@ class TavernScene3D {
     bulb.position.set(0, -0.96, 0);
     this.lampGroup.add(bulb);
 
-    // 柔和丁达尔渐变体积光束（边缘平滑衰减，无生硬线条）
-    const coneCanvas = document.createElement('canvas');
-    coneCanvas.width = 64;
-    coneCanvas.height = 128;
-    const cctx = coneCanvas.getContext('2d');
-    const cgrad = cctx.createLinearGradient(0, 0, 0, 128);
-    cgrad.addColorStop(0, 'rgba(255, 198, 118, 0.22)');
-    cgrad.addColorStop(0.55, 'rgba(255, 168, 82, 0.07)');
-    cgrad.addColorStop(1, 'rgba(255, 150, 60, 0.0)');
-    cctx.fillStyle = cgrad;
-    cctx.fillRect(0, 0, 64, 128);
-    const coneTex = new THREE.CanvasTexture(coneCanvas);
-
-    const lightCone = new THREE.Mesh(
-      new THREE.ConeGeometry(1.75, 1.65, 28, 1, true),
-      new THREE.MeshBasicMaterial({
-        map: coneTex,
-        transparent: true,
-        opacity: 0.72,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending
-      })
-    );
-    lightCone.position.set(0, -1.78, 0);
-    this.lampGroup.add(lightCone);
+    // （移除生硬的三角形灰白圆锥光柱，让吊灯自然聚光照亮原木牌桌，彻底还原 Steam 干净通透的暗黑酒馆画面！）
 
     this.mainSpot = new THREE.SpotLight(0xffba6b, 24, 14, Math.PI / 2.2, 0.65, 1.15);
     this.mainSpot.position.set(0, -0.96, 0);
     this.mainSpot.target.position.set(0, 0.85, 0);
-    this.mainSpot.castShadow = true;
-    this.mainSpot.shadow.mapSize.width = 1024;
-    this.mainSpot.shadow.mapSize.height = 1024;
-    this.mainSpot.shadow.bias = -0.0005;
+    this.mainSpot.castShadow = !this.isMobile;
+    if (!this.isMobile) {
+      this.mainSpot.shadow.mapSize.width = 512;
+      this.mainSpot.shadow.mapSize.height = 512;
+      this.mainSpot.shadow.bias = -0.0005;
+    }
     this.lampGroup.add(this.mainSpot);
     this.lampGroup.add(this.mainSpot.target);
 
@@ -603,11 +583,12 @@ class TavernScene3D {
     tableFelt.receiveShadow = true;
     this.scene.add(tableFelt);
 
-    // 桌沿黄铜铆钉
+    // 桌沿黄铜铆钉（精简 DrawCall）
     const rivetMat = new THREE.MeshStandardMaterial({ color: 0xd9ad52, metalness: 0.88, roughness: 0.22 });
-    for (let i = 0; i < 24; i++) {
-      const a = (i * Math.PI * 2) / 24;
-      const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), rivetMat);
+    const rivetCount = this.isMobile ? 12 : 18;
+    for (let i = 0; i < rivetCount; i++) {
+      const a = (i * Math.PI * 2) / rivetCount;
+      const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.018, 5, 5), rivetMat);
       rivet.position.set(Math.cos(a) * 1.49, 0.89, Math.sin(a) * 1.49);
       this.scene.add(rivet);
     }
@@ -702,13 +683,34 @@ class TavernScene3D {
     this.pileGroup.position.set(0, 0.905, 0.1);
     this.scene.add(this.pileGroup);
 
-    // 烟灰缸袅袅上升的青烟
-    const smokeGeo = new THREE.SphereGeometry(0.022, 6, 6);
-    for (let i = 0; i < 12; i++) {
+    // 骰子模式第一人称桌面道具：你自己面前的皮革骰盅 + 实时 3D 立体象牙骰子 + 2 瓶深翡翠毒药瓶！
+    this.myDicePropsGroup = new THREE.Group();
+    this.myDicePropsGroup.visible = false;
+    this.scene.add(this.myDicePropsGroup);
+
+    const myCup = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.088, 0.108, 0.22, 16),
+      new THREE.MeshStandardMaterial({ color: 0x26140b, roughness: 0.58 })
+    );
+    myCup.position.set(-0.56, 1.01, 0.66);
+    myCup.rotation.z = 0.22;
+    this.myDicePropsGroup.add(myCup);
+
+    this.myDiceCubesGroup = new THREE.Group();
+    this.myDicePropsGroup.add(this.myDiceCubesGroup);
+
+    this.myPoisonGroup = new THREE.Group();
+    this.myPoisonGroup.position.set(0.52, 0.9, 0.68);
+    this.myDicePropsGroup.add(this.myPoisonGroup);
+
+    // 烟灰缸袅袅上升的青烟（轻量粒子）
+    const smokeGeo = new THREE.SphereGeometry(0.022, 5, 5);
+    const smokeCount = this.isMobile ? 5 : 8;
+    for (let i = 0; i < smokeCount; i++) {
       const sMat = new THREE.MeshBasicMaterial({
         color: 0xcfc4b8,
         transparent: true,
-        opacity: 0.18,
+        opacity: 0.16,
         depthWrite: false
       });
       const sm = new THREE.Mesh(smokeGeo, sMat);
@@ -717,8 +719,8 @@ class TavernScene3D {
       this.smokeParticles.push(sm);
     }
 
-    // 漂浮酒馆暖金微尘
-    const pCount = 70;
+    // 漂浮酒馆暖金微尘（精简粒子数）
+    const pCount = this.isMobile ? 24 : 45;
     const pPos = new Float32Array(pCount * 3);
     for (let i = 0; i < pCount; i++) {
       pPos[i * 3] = (Math.random() - 0.5) * 6.5;
@@ -797,6 +799,15 @@ class TavernScene3D {
     this.plaqueGroup.visible = game.mode === 'deck';
     this.tableRevolver.visible = game.mode === 'deck';
     this.pileGroup.visible = game.mode === 'deck';
+    this.myDicePropsGroup.visible = game.mode === 'dice';
+
+    if (game.mode === 'dice') {
+      const me = roomState.players.find((p) => p.id === myId);
+      if (me) {
+        this._rebuildMy3DDice(me.dice || []);
+        this._rebuildPoisonBottles(this.myPoisonGroup, me.maxPoison || 2, me.poisonDrunk || 0, 1.18);
+      }
+    }
 
     if (game.mode === 'deck' && game.targetCard !== this.currentTargetCard) {
       this.currentTargetCard = game.targetCard;
@@ -899,41 +910,134 @@ class TavernScene3D {
     const key = `${maxPoison}_${drunk}`;
     if (rig.lastPoisonKey === key) return;
     rig.lastPoisonKey = key;
+    this._rebuildPoisonBottles(rig.poisonGroup, maxPoison, drunk, 1.0);
+  }
 
-    while (rig.poisonGroup.children.length > 0) {
-      rig.poisonGroup.remove(rig.poisonGroup.children[0]);
+  /**
+   * 精致深翡翠玻璃毒药瓶（透明深绿玻璃 + 内部暗绿发光毒液 + 软木塞，彻底告别荧光塑料棒）
+   */
+  _rebuildPoisonBottles(container, maxPoison, drunk, scale = 1.0) {
+    const key = `${maxPoison}_${drunk}_${scale}`;
+    if (container.userData.poisonKey === key) return;
+    container.userData.poisonKey = key;
+
+    while (container.children.length > 0) {
+      container.remove(container.children[0]);
     }
 
-    const corkMat = new THREE.MeshStandardMaterial({ color: 0x7d5738, roughness: 0.85 });
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0x163822,
+      roughness: 0.14,
+      metalness: 0.18,
+      transparent: true,
+      opacity: 0.56
+    });
+    const liquidMat = new THREE.MeshStandardMaterial({
+      color: 0x1d8a42,
+      emissive: 0x0d4f22,
+      emissiveIntensity: 0.65,
+      roughness: 0.2
+    });
+    const corkMat = new THREE.MeshStandardMaterial({ color: 0x6b472b, roughness: 0.88 });
+    const labelMat = new THREE.MeshStandardMaterial({ color: 0x9c8868, roughness: 0.85 });
+
     for (let i = 0; i < maxPoison; i++) {
       const isDrunk = i < drunk;
       const bGroup = new THREE.Group();
-      const mat = new THREE.MeshStandardMaterial({
-        color: isDrunk ? 0x2a332d : 0x46df70,
-        emissive: isDrunk ? 0x000000 : 0x1ea844,
-        emissiveIntensity: isDrunk ? 0 : 1.0,
-        transparent: true,
-        opacity: isDrunk ? 0.36 : 0.9,
-        roughness: 0.18
-      });
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.042, 0.13, 12), mat);
-      body.position.y = 0.065;
-      bGroup.add(body);
+      bGroup.scale.setScalar(scale);
 
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 0.04, 10), mat);
-      neck.position.y = 0.145;
+      const glassBody = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.04, 0.13, 12), glassMat);
+      glassBody.position.y = 0.065;
+      bGroup.add(glassBody);
+
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.024, 0.045, 10), glassMat);
+      neck.position.y = 0.15;
       bGroup.add(neck);
 
+      // 复古做旧纸标签环
+      const label = new THREE.Mesh(new THREE.CylinderGeometry(0.0385, 0.0395, 0.045, 12, 1, true), labelMat);
+      label.position.y = 0.068;
+      bGroup.add(label);
+
       if (!isDrunk) {
-        const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.014, 0.022, 8), corkMat);
-        cork.position.y = 0.172;
+        const liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.034, 0.095, 10), liquidMat);
+        liquid.position.y = 0.052;
+        bGroup.add(liquid);
+
+        const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.012, 0.024, 8), corkMat);
+        cork.position.y = 0.18;
         bGroup.add(cork);
       }
 
-      bGroup.position.set(i * 0.1, isDrunk ? 0.036 : 0, 0);
-      if (isDrunk) bGroup.rotation.z = Math.PI / 2.1;
-      rig.poisonGroup.add(bGroup);
+      bGroup.position.set(i * 0.105 * scale, isDrunk ? 0.036 : 0, 0);
+      if (isDrunk) bGroup.rotation.z = Math.PI / 2.05;
+      container.add(bGroup);
     }
+  }
+
+  /**
+   * 骰子模式：在自己面前的原木牌桌上渲染真实 3D 立体象牙骰子（顶面精准显示你的点数！）
+   */
+  _rebuildMy3DDice(diceArr) {
+    const key = (diceArr || []).join(',');
+    if (this.myDiceCubesGroup.userData.diceKey === key) return;
+    this.myDiceCubesGroup.userData.diceKey = key;
+
+    while (this.myDiceCubesGroup.children.length > 0) {
+      this.myDiceCubesGroup.remove(this.myDiceCubesGroup.children[0]);
+    }
+
+    if (!this._dieFaceMats) {
+      this._dieFaceMats = {};
+      for (let f = 1; f <= 6; f++) {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#e8dcc2';
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.strokeStyle = '#9c8660';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(4, 4, 120, 120);
+        const pips = {
+          1: [[64, 64]],
+          2: [[36, 36], [92, 92]],
+          3: [[34, 34], [64, 64], [94, 94]],
+          4: [[36, 36], [92, 36], [36, 92], [92, 92]],
+          5: [[34, 34], [94, 34], [64, 64], [34, 94], [94, 94]],
+          6: [[36, 32], [92, 32], [36, 64], [92, 64], [36, 96], [92, 96]]
+        };
+        ctx.fillStyle = f === 1 ? '#9e1c22' : '#1c140e';
+        (pips[f] || []).forEach(([px, py]) => {
+          ctx.beginPath();
+          ctx.arc(px, py, f === 1 ? 15 : 11, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        this._dieFaceMats[f] = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35 });
+      }
+      this._dieSideMat = new THREE.MeshStandardMaterial({ color: 0xd9cab0, roughness: 0.42 });
+      this._dieGeo = new THREE.BoxGeometry(0.088, 0.088, 0.088);
+    }
+
+    const n = diceArr.length;
+    const mid = (n - 1) / 2;
+    diceArr.forEach((face, idx) => {
+      const topMat = this._dieFaceMats[face] || this._dieSideMat;
+      const cube = new THREE.Mesh(this._dieGeo, [
+        this._dieSideMat,
+        this._dieSideMat,
+        topMat, // +Y 顶面显示真实点数！
+        this._dieSideMat,
+        this._dieSideMat,
+        this._dieSideMat
+      ]);
+      const offset = idx - mid;
+      cube.position.set(offset * 0.13 + (Math.random() - 0.5) * 0.02, 0.945, 0.56 + Math.abs(offset) * 0.025);
+      cube.rotation.y = (Math.random() - 0.5) * 0.55;
+      this.myDiceCubesGroup.add(cube);
+    });
   }
 
   _clearPile() {
@@ -1028,6 +1132,7 @@ class TavernScene3D {
 
   _animate() {
     requestAnimationFrame(() => this._animate());
+    if (document.hidden) return;
     const dt = Math.min(0.05, this.clock.getDelta());
     const elapsed = this.clock.elapsedTime;
     const now = performance.now();

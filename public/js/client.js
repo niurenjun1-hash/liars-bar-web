@@ -49,6 +49,8 @@
   let scene3d = null;
   let labelLoopStarted = false;
 
+  let labelNodesCache = [];
+
   function ensureScene3D() {
     if (!scene3d && window.TavernScene3D) {
       const canvas = document.getElementById('tavern-3d-canvas');
@@ -60,24 +62,38 @@
     }
     if (!labelLoopStarted) {
       labelLoopStarted = true;
+      let frameSkip = 0;
       const syncLabels = () => {
-        if (scene3d && roomState && roomState.status === 'playing') {
+        // 每 2 帧更新一次 GPU transform（30Hz 足够人眼丝滑，且零 DOM Layout Reflow！）
+        frameSkip = (frameSkip + 1) & 1;
+        if (frameSkip === 0 && !document.hidden && scene3d && roomState && roomState.status === 'playing' && labelNodesCache.length > 0) {
           const anchors = scene3d.getOpponentScreenAnchors();
-          document.querySelectorAll('.opp-3d-tag').forEach((el) => {
+          const winW = window.innerWidth;
+          const winH = window.innerHeight;
+          for (let i = 0; i < labelNodesCache.length; i++) {
+            const el = labelNodesCache[i];
             const a = anchors[el.dataset.oppId];
             if (a && a.visible) {
-              const clampedX = Math.max(90, Math.min(window.innerWidth - 90, a.x));
-              // 自动避开顶部四角 HUD（左右侧至少下移到 148px，中间怀表下方 110px）
-              const isSide = clampedX < 235 || clampedX > window.innerWidth - 245;
+              const clampedX = Math.max(90, Math.min(winW - 90, a.x));
+              const isSide = clampedX < 235 || clampedX > winW - 245;
               const minTop = isSide ? 156 : 114;
-              const clampedY = Math.max(minTop, Math.min(window.innerHeight - 200, a.y - 4));
-              el.style.left = `${clampedX.toFixed(1)}px`;
-              el.style.top = `${clampedY.toFixed(1)}px`;
-              el.style.opacity = '';
-            } else {
+              const clampedY = Math.max(minTop, Math.min(winH - 200, a.y - 4));
+              const rx = Math.round(clampedX);
+              const ry = Math.round(clampedY);
+              if (el._lx !== rx || el._ly !== ry) {
+                el._lx = rx;
+                el._ly = ry;
+                el.style.transform = `translate3d(${rx}px, ${ry}px, 0) translate(-50%, -100%)`;
+              }
+              if (el._vis !== true) {
+                el._vis = true;
+                el.style.opacity = '1';
+              }
+            } else if (el._vis !== false) {
+              el._vis = false;
               el.style.opacity = '0';
             }
-          });
+          }
         }
         requestAnimationFrame(syncLabels);
       };
@@ -569,7 +585,8 @@
       })
       .join('');
 
-    labelLayer.querySelectorAll('.opp-3d-tag').forEach((tag) => {
+    labelNodesCache = Array.from(labelLayer.querySelectorAll('.opp-3d-tag'));
+    labelNodesCache.forEach((tag) => {
       tag.addEventListener('click', () => {
         socket.emit('stare_at', { targetId: tag.dataset.oppId });
       });

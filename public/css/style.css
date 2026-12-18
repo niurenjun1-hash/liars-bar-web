@@ -1679,11 +1679,11 @@ input[type="text"]:focus {
 
 .table-title-banner {
   font-family: "Cinzel", Impact, Georgia, serif;
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 900;
   letter-spacing: 1.5px;
-  color: #f3c46b;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95), 0 0 18px rgba(243, 196, 107, 0.35);
+  color: #f6c970;
+  text-shadow: 0 3px 12px rgba(0, 0, 0, 0.98), 0 0 22px rgba(246, 201, 112, 0.4);
   line-height: 1.05;
 }
 
@@ -1773,12 +1773,7 @@ input[type="text"]:focus {
 }
 
 .watch-mode-sub {
-  margin-top: 3px;
-  font-size: 10px;
-  letter-spacing: 2px;
-  font-weight: 800;
-  color: rgba(240, 220, 180, 0.78);
-  text-shadow: 0 2px 6px #000;
+  display: none;
 }
 
 /* 右上角：Your Turn + 6 孔弹巢徽章 + 紧凑无框操作键 */
@@ -1907,6 +1902,9 @@ input[type="text"]:focus {
 
 /* 对手头顶浮空无框白字（完全复刻原版图 2：Bad Dog (0|6)） */
 .opp-3d-tag {
+  left: 0;
+  top: 0;
+  will-change: transform;
   background: transparent !important;
   border: none !important;
   backdrop-filter: none !important;
@@ -2033,8 +2031,12 @@ input[type="text"]:focus {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  padding-bottom: 8px;
+  padding-bottom: 10px;
   pointer-events: auto;
+}
+
+.fp-dice-controls .my-dice-tray {
+  display: none;
 }
 
 .fp-dice-top-row {
@@ -2081,12 +2083,11 @@ input[type="text"]:focus {
   padding: 5px 11px;
   border-radius: 6px;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(18, 12, 9, 0.55);
-  color: rgba(240, 224, 195, 0.85);
+  background: rgba(18, 12, 9, 0.72);
+  color: rgba(240, 224, 195, 0.9);
   font-size: 11px;
   cursor: pointer;
   pointer-events: auto;
-  backdrop-filter: blur(4px);
 }
 
 /* 手机竖屏紧凑适配（微信 H5 完美不挤！） */
