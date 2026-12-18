@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d0908" />
+  <title>骗子酒馆 · LIAR'S BAR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <!-- 背景层：酒馆牌桌 + 暗角 + 吊灯光影 -->
+  <div class="bg-stage">
+    <div class="bg-image"></div>
+    <div class="bg-spotlight"></div>
+    <div class="bg-vignette"></div>
+  </div>
+
+  <!-- 屏幕震动/闪红特效层 -->
+  <div id="fx-flash" class="fx-flash"></div>
+  <div id="stare-banner" class="stare-banner hidden"></div>
+
+  <!-- 霸屏 LIAR! 质疑特写 -->
+  <div id="liar-overlay" class="liar-overlay hidden">
+    <div class="liar-stamp">LIAR!</div>
+    <div id="liar-sub" class="liar-sub"></div>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- ================= 1. 首页入口 ================= -->
+  <section id="view-home" class="view active">
+    <div class="home-card glass-panel">
+      <div class="brand-emblem">🥃</div>
+      <h1 class="brand-title">LIAR'S BAR</h1>
+      <p class="brand-subtitle">骗 子 酒 馆 · 暗 巷 联 机 版</p>
+      <p class="brand-quote">“在酒馆里，撒谎是本能，活下来才是本事。”</p>
+
+      <div class="form-group">
+        <label for="input-nickname">你的酒馆代号</label>
+        <input id="input-nickname" type="text" maxlength="12" placeholder="输入昵称（例如：老千张三）" autocomplete="off" />
+      </div>
+
+      <button id="btn-create-room" class="btn btn-gold btn-lg">
+        <span>创建酒馆包厢</span>
+      </button>
+
+      <div class="divider"><span>或者加入好友房间</span></div>
+
+      <div class="join-row">
+        <input id="input-room-code" type="text" maxlength="4" placeholder="4位房间号" autocomplete="off" />
+        <button id="btn-join-room" class="btn btn-crimson">推门入座</button>
+      </div>
+
+      <div class="home-footer-tips">
+        <span>🃏 骗子牌</span>
+        <span>·</span>
+        <span>🎲 骗子骰子</span>
+        <span>·</span>
+        <span>🤖 AI补位</span>
+        <span>·</span>
+        <span>📱 微信开黑</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 2. 房间大厅 ================= -->
+  <section id="view-lobby" class="view">
+    <header class="top-bar">
+      <div class="room-badge" id="btn-copy-invite" title="点击复制邀请链接">
+        <span class="badge-label">包厢</span>
+        <strong id="lobby-room-code">----</strong>
+        <span class="copy-hint">复制邀请链接</span>
+      </div>
+      <div class="top-actions">
+        <button id="btn-sound-lobby" class="icon-btn" title="音效开关">🔊</button>
+        <button id="btn-leave-lobby" class="icon-btn danger" title="退出包厢">✕</button>
+      </div>
+    </header>
+
+    <main class="lobby-content">
+      <!-- 玩法模式选择 -->
+      <div class="panel-section glass-panel">
+        <div class="section-header">
+          <h2>选择赌局模式</h2>
+          <span id="host-only-tip" class="muted-tag">仅房主可调整</span>
+        </div>
+        <div class="mode-selector">
+          <button id="mode-deck-btn" class="mode-card active" data-mode="deck">
+            <div class="mode-icon">🃏🔫</div>
+            <div class="mode-info">
+              <strong>骗子牌 · Liar's Deck</strong>
+              <span>扣牌吹牛，输家俄罗斯轮盘</span>
+            </div>
+          </button>
+          <button id="mode-dice-btn" class="mode-card" data-mode="dice">
+            <div class="mode-icon">🎲🧪</div>
+            <div class="mode-info">
+              <strong>骗子骰子 · Liar's Dice</strong>
+              <span>大话摇骰，输家仰头喝毒药</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- 自定义房间规则 -->
+        <div id="rules-deck" class="rules-grid">
+          <div class="rule-item">
+            <span>左轮弹巢数</span>
+            <div class="stepper">
+              <button class="step-btn" data-rule="chambers" data-delta="-1">−</button>
+              <strong id="val-chambers">6</strong>
+              <button class="step-btn" data-rule="chambers" data-delta="1">+</button>
+            </div>
+          </div>
+          <div class="rule-item">
+            <span>实弹数量</span>
+            <div class="stepper">
+              <button class="step-btn" data-rule="bullets" data-delta="-1">−</button>
+              <strong id="val-bullets">1</strong>
+              <button class="step-btn" data-rule="bullets" data-delta="1">+</button>
+            </div>
+          </div>
+          <div class="rule-item">
+            <span>每人手牌数</span>
+            <div class="stepper">
+              <button class="step-btn" data-rule="handSize" data-delta="-1">−</button>
+              <strong id="val-handSize">5</strong>
+              <button class="step-btn" data-rule="handSize" data-delta="1">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="rules-dice" class="rules-grid hidden">
+          <div class="rule-item">
+            <span>每人骰子数</span>
+            <div class="stepper">
+              <button class="step-btn" data-rule="diceCount" data-delta="-1">−</button>
+              <strong id="val-diceCount">5</strong>
+              <button class="step-btn" data-rule="diceCount" data-delta="1">+</button>
+            </div>
+          </div>
+          <div class="rule-item">
+            <span>致命毒药数</span>
+            <div class="stepper">
+              <button class="step-btn" data-rule="maxPoison" data-delta="-1">−</button>
+              <strong id="val-maxPoison">2</strong>
+              <button class="step-btn" data-rule="maxPoison" data-delta="1">+</button>
+            </div>
+          </div>
+          <div class="rule-item">
+            <span>1点万能(传统)</span>
+            <button id="toggle-onesWild" class="toggle-pill">关闭</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 角色选择 -->
+      <div class="panel-section glass-panel">
+        <div class="section-header">
+          <h2>选择你的酒馆角色</h2>
+          <span class="muted-tag">点击切换</span>
+        </div>
+        <div id="character-grid" class="character-grid"></div>
+      </div>
+
+      <!-- 座位列表 -->
+      <div class="panel-section glass-panel">
+        <div class="section-header">
+          <h2>已入座赌客 (<span id="lobby-player-count">1</span>/4)</h2>
+          <button id="btn-add-ai" class="btn btn-sm btn-outline">+ 添加 AI 补位</button>
+        </div>
+        <div id="lobby-players" class="lobby-players"></div>
+      </div>
+    </main>
+
+    <footer class="lobby-footer">
+      <button id="btn-share-wechat" class="btn btn-outline">🔗 复制微信开黑链接</button>
+      <button id="btn-start-game" class="btn btn-gold btn-lg">开始赌局</button>
+    </footer>
+  </section>
+
+  <!-- ================= 3. 游戏牌桌（1:1 Steam 原版沉浸式 3D 第一人称） ================= -->
+  <section id="view-game" class="view view-game-3d">
+    <!-- 全屏 Three.js 3D 酒馆舞台 -->
+    <canvas id="tavern-3d-canvas" class="tavern-3d-canvas"></canvas>
+
+    <!-- 对手头顶纯浮空立体白字铭牌（原版图 2 风格：无黑框） -->
+    <div id="opponents-3d-labels" class="opponents-3d-labels"></div>
+
+    <!-- 左上角：原版 ACE'S TABLE + 上家宣告 -->
+    <div class="hud-top-left overlay-ui">
+      <div id="table-title-banner" class="table-title-banner">ACE'S TABLE</div>
+      <div class="table-title-line"></div>
+      <div id="last-claim-box" class="last-claim-box">
+        <img id="claim-avatar" class="claim-avatar" src="/assets/char-fox.jpg" alt="" />
+        <div class="claim-texts">
+          <div id="claim-player" class="claim-player">准备开局</div>
+          <div id="claim-sub" class="claim-sub">CLAIMS</div>
+          <div id="claim-detail" class="claim-detail">等待先手…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 顶部正中：原版怀表圆形回合环 -->
+    <div class="hud-top-center overlay-ui">
+      <div class="pocket-watch">
+        <div class="watch-crown"></div>
+        <span id="watch-round-num">R1</span>
+      </div>
+      <div id="game-mode-badge" class="watch-mode-sub">LIAR'S DECK</div>
+    </div>
+
+    <!-- 右上角：Your Turn + 6孔左轮弹巢徽章 + 紧凑操作键 + 系统图标 -->
+    <div class="hud-top-right overlay-ui">
+      <div class="top-right-sys">
+        <span id="my-turn-pill" class="turn-status-text">等待回合</span>
+        <div class="sys-mini-btns">
+          <button id="btn-rules-help" class="mini-icon-btn" title="玩法规则">?</button>
+          <button id="btn-sound-game" class="mini-icon-btn" title="音效开关">🔊</button>
+          <button id="btn-leave-game" class="mini-icon-btn danger" title="退出房间">✕</button>
+        </div>
+      </div>
+      <div class="table-title-line"></div>
+      <div class="revolver-hud-row">
+        <div id="my-hud-cylinder" class="hud-cylinder-wrap"></div>
+        <div class="hud-key-actions">
+          <!-- 骗子牌动作按钮 -->
+          <div id="actions-deck" class="key-action-stack">
+            <button id="btn-deck-play" class="hud-action-btn gold" disabled>
+              <span class="act-label">出牌</span>
+              <kbd>E</kbd>
+            </button>
+            <button id="btn-deck-liar" class="hud-action-btn crimson" disabled>
+              <span class="act-label">LIAR! 质疑</span>
+              <kbd>X</kbd>
+            </button>
+          </div>
+          <!-- 骗子骰子动作按钮 -->
+          <div id="actions-dice" class="key-action-stack hidden">
+            <button id="btn-dice-bid" class="hud-action-btn gold" disabled>
+              <span class="act-label">叫骰</span>
+              <kbd>E</kbd>
+            </button>
+            <button id="btn-dice-liar" class="hud-action-btn crimson" disabled>
+              <span class="act-label">LIAR! 质疑</span>
+              <kbd>X</kbd>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部无框第一人称手牌 / 骰子操作区（直接悬浮在 3D 原木圆桌上方！） -->
+    <div class="fp-bottom-stage overlay-ui">
+      <!-- 骗子牌：第一人称做旧复古扑克扇 -->
+      <div id="controls-deck" class="fp-deck-controls">
+        <div id="my-hand" class="fp-hand-fan"></div>
+      </div>
+
+      <!-- 骗子骰子：浮空骰子与紧凑加注条 -->
+      <div id="controls-dice" class="fp-dice-controls hidden">
+        <div class="fp-dice-top-row">
+          <span class="fp-dice-stat">总骰：<strong id="dice-total-count">0</strong></span>
+          <span id="dice-wild-badge" class="wild-badge hidden">1点万能</span>
+          <span id="dice-current-bid" class="fp-dice-bid">等待叫骰…</span>
+        </div>
+        <div id="my-dice-tray" class="my-dice-tray"></div>
+        <div class="bid-builder fp-bid-pill">
+          <div class="bid-qty-ctrl">
+            <span class="bid-lbl">数量</span>
+            <button id="btn-bid-qty-minus" class="step-btn">−</button>
+            <strong id="bid-qty-val">1</strong>
+            <button id="btn-bid-qty-plus" class="step-btn">+</button>
+          </div>
+          <div class="bid-face-ctrl" id="bid-face-selector">
+            <button class="face-btn" data-face="1">⚀</button>
+            <button class="face-btn" data-face="2">⚁</button>
+            <button class="face-btn" data-face="3">⚂</button>
+            <button class="face-btn" data-face="4">⚃</button>
+            <button class="face-btn" data-face="5">⚄</button>
+            <button class="face-btn" data-face="6">⚅</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 左下角：原版极简聊天/嘲讽条 + 实时战报 -->
+    <div class="hud-bottom-left overlay-ui">
+      <div id="game-ticker" class="fp-log-line">左右拖动可转头环顾 · 点击对手发动盯人</div>
+      <button id="btn-open-taunt" class="fp-chat-trigger">💬 快捷嘲讽 / 发言（按 Enter）</button>
+    </div>
+
+    <!-- 隐藏兼容占位元素（保持脚本状态更新安全） -->
+    <div class="hidden">
+      <img id="my-avatar" src="/assets/char-fox.jpg" alt="" />
+      <strong id="my-name"></strong>
+      <div id="my-survival-status"></div>
+      <span id="game-round-badge"></span>
+      <div id="center-deck"><strong id="deck-target-card">A</strong><span id="deck-last-play"></span></div>
+      <div id="center-dice"></div>
+    </div>
+  </section>
+
+  <!-- ================= 弹窗：惩罚演出（俄罗斯轮盘 / 毒药） ================= -->
+  <div id="modal-penalty" class="modal-backdrop hidden">
+    <div class="modal-card penalty-card glass-panel">
+      <div id="penalty-header" class="penalty-header"></div>
+      <div id="penalty-evidence" class="penalty-evidence"></div>
+      <div id="penalty-stage" class="penalty-stage"></div>
+      <div id="penalty-action-area" class="penalty-action-area"></div>
+    </div>
+  </div>
+
+  <!-- ================= 弹窗：游戏结束 ================= -->
+  <div id="modal-gameover" class="modal-backdrop hidden">
+    <div class="modal-card gameover-card glass-panel">
+      <div class="crown-icon">👑</div>
+      <h2 class="gameover-title">酒馆最终幸存者</h2>
+      <div id="winner-showcase" class="winner-showcase"></div>
+      <div class="gameover-actions">
+        <button id="btn-play-again" class="btn btn-gold btn-lg">再来一局</button>
+        <button id="btn-back-lobby" class="btn btn-outline">返回包厢换模式</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 弹窗：快捷嘲讽与聊天 ================= -->
+  <div id="modal-taunt" class="modal-backdrop hidden">
+    <div class="modal-card taunt-card glass-panel">
+      <div class="modal-top">
+        <h3>快捷嘲讽 · 搞心态</h3>
+        <button id="btn-close-taunt" class="icon-btn">✕</button>
+      </div>
+      <div id="taunt-grid" class="taunt-grid"></div>
+      <div class="custom-taunt-row">
+        <input id="input-custom-taunt" type="text" maxlength="36" placeholder="输入自定义挑衅台词…" />
+        <button id="btn-send-custom-taunt" class="btn btn-gold btn-sm">发送</button>
+      </div>
+      <p class="taunt-tip">💡 提示：在牌桌上直接点击任意对手头像，可以发动【死死盯人】特效！</p>
+    </div>
+  </div>
+
+  <!-- ================= 弹窗：玩法规则速览 ================= -->
+  <div id="modal-help" class="modal-backdrop hidden">
+    <div class="modal-card help-card glass-panel">
+      <div class="modal-top">
+        <h3>酒馆生存指南</h3>
+        <button id="btn-close-help" class="icon-btn">✕</button>
+      </div>
+      <div class="help-body">
+        <h4>🃏 骗子牌（Liar's Deck）</h4>
+        <ul>
+          <li>每轮随机指定一种目标牌（<strong>A / K / Q</strong>），<strong>JOKER 小丑</strong>是万能真牌。</li>
+          <li>轮到你时，可以扣下 1~3 张牌并声称全都是目标牌（可以撒谎！），或者大喊 <strong>LIAR!</strong> 掀开上一家的牌。</li>
+          <li>抓到撒谎 → 出牌者扣动左轮扳机；冤枉好人 → 质疑者扣动扳机。</li>
+          <li>若其他人都打空了手牌，你将被迫只能质疑！</li>
+        </ul>
+        <h4>🎲 骗子骰子（Liar's Dice）</h4>
+        <ul>
+          <li>每人暗摇骰子，只能看到自己的点数。</li>
+          <li>轮流竞猜<strong>全场所有玩家</strong>某个点数的总数量，下家必须叫出<strong>更多数量</strong>或<strong>同数量更大点数</strong>。</li>
+          <li>大喊 <strong>LIAR!</strong> 后全场亮骰：实际数量不足则叫骰者喝毒药，否则质疑者喝毒药，喝满致命瓶数即出局！</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/js/scene3d.js"></script>
+  <script src="/js/audio.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/client.js"></script>
+</body>
+</html>
