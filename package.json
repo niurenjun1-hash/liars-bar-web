@@ -1,0 +1,18 @@
+{
+  "name": "liars-bar-web",
+  "version": "1.0.0",
+  "description": "《骗子酒馆》高还原度 H5 多人联机版（骗子牌 + 骗子骰子）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1",
+    "three": "^0.187.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
